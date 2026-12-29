@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCG Hub — Chameleon Color Group</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+        .wood-slat-bg {
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(24, 24, 27, 0.92) 0px,
+                rgba(24, 24, 27, 0.92) 10px,
+                rgba(113, 63, 18, 0.22) 10px,
+                rgba(113, 63, 18, 0.22) 18px
+            );
+        }
+        .neon-text {
+            text-shadow: 0 0 12px var(--glow-color, #ffffff), 0 0 28px var(--glow-color, #ffffff);
+        }
+        /* Scrollbar discrète */
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-track { background: #09090b; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col">
+
+    <!-- NOTIFICATION TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-semibold text-white shadow-2xl transition-all"></div>
+
+    <!-- HEADER FIXE -->
+    <header class="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- Logo & Titre -->
+                <div class="flex items-center gap-3">
+                    <div id="logo-preview" class="w-10 h-10 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 overflow-hidden">
+                        <svg id="ccg-logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="w-8 h-8">
+                            <defs>
+                                <linearGradient id="ccgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#f97316"/>
+                                    <stop offset="50%" stop-color="#ec4899"/>
+                                    <stop offset="100%" stop-color="#22d3ee"/>
+                                </linearGradient>
+                            </defs>
+                            <rect width="200" height="200" rx="44" fill="#09090b"/>
+                            <rect x="8" y="8" width="184" height="184" rx="38" fill="none" stroke="url(#ccgGrad)" stroke-width="6"/>
+                            <path d="M58 118c0-26 19-46 45-46 20 0 36 11 43 28 3 8-2 16-10 16h-12c-5 0-9-4-10-9-2-7-8-11-15-11-11 0-19 9-19 20 0 11 8 20 19 20h34c6 0 10 5 10 10s-4 10-10 10H98c-23 0-40-16-40-38z" fill="url(#ccgGrad)"/>
+                            <circle cx="118" cy="96" r="6" fill="#09090b"/>
+                            <text x="100" y="168" text-anchor="middle" fill="#ffffff" font-family="Space Grotesk, sans-serif" font-weight="800" font-size="22" letter-spacing="4">CCG</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="font-display font-extrabold text-base sm:text-lg tracking-tight leading-none text-white">
+                            CHAMELEON COLOR GROUP
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mt-0.5">Hub Stratégique & Studio • Genève (Sauvegarde auto)</div>
+                    </div>
+                </div>
+
+                <!-- Boutons Téléchargement Logo -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="downloadLogoSVG()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 transition">
+                        ⬇ Logo SVG
+                    </button>
+                    <button onclick="downloadLogoPNG()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-orange-500 via-pink-500 to-cyan-500 text-zinc-950 hover:opacity-90 transition">
+                        ⬇ Logo PNG
+                    </button>
+                    <button onclick="exportDataJSON()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-emerald-400 transition">
+                        ⬇ Export JSON
+                    </button>
+                    <label class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-sky-400 transition cursor-pointer">
+                        ⬆ Import JSON
+                        <input id="import-json-input" type="file" accept="application/json" class="hidden" onchange="importDataJSON(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Navigation par onglets -->
+            <nav class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button data-tab="ecosystem" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-100 text-zinc-950">
+                    Formats & Miniatures
+                </button>
+                <button data-tab="editorial" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Ligne Éditoriale & Visuel
+                </button>
+                <button data-tab="moods" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Moodboard & Visuels
+                </button>
+                <button data-tab="tree" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Arbre CCG
+                </button>
+                <button data-tab="events" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Événements & Casting
+                </button>
+                <button data-tab="budget" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Budget & Marketing
+                </button>
+                <button data-tab="production" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Production & Studio
+                </button>
+                <button data-tab="markets" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Marchés & Ouvertures
+                </button>
+                <button data-tab="orga" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Planning d'Orga
+                </button>
+                <button data-tab="networks" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Réseaux & Planning
+                </button>
+                <button data-tab="roadmap" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800">
+                    Vision & Sàrl Suisse
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- ONGLET 1 : ÉCOSYSTÈME & MINIATURES -->
+        <section id="tab-ecosystem" class="tab-content space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold">Les 7 Pièces de la Maison CCG</h2>
+                    <p class="text-sm text-zinc-400 mt-1">Sélectionne un format pour voir son identité, son casting et éditer sa miniature YouTube (16:9) en direct.</p>
+                </div>
+                <span class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Chaîne ombrelle unique : Chameleon Color Group</span>
+            </div>
+
+            <div id="formats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+            <div id="format-detail" class="rounded-3xl border border-zinc-800 bg-zinc-900/70 overflow-hidden transition-all duration-300"></div>
+        </section>
+
+        <!-- ONGLET 2 : LIGNE ÉDITORIALE & VISUEL -->
+        <section id="tab-editorial" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Ligne Éditoriale & Charte Visuelle</h2>
+                <p class="text-sm text-zinc-400 mt-1">Le tronc commun qui unit toutes les émissions de <strong class="text-zinc-200">Chameleon Color Group</strong>.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+                    <h3 class="font-display font-bold text-lg text-white">La Promesse & Le Ton</h3>
+                    <p class="text-sm text-zinc-300 leading-relaxed">
+                        <strong>« La maison des formats bruts. Business, foot, culture, musique & gaming — sans filtre. »</strong>
+                    </p>
+                    <ul class="space-y-2.5 text-sm text-zinc-400">
+                        <li>• <strong class="text-zinc-200">Frontal mais bienveillant :</strong> on débat fort, on vanne, mais sans buzz creux ni manque de respect.</li>
+                        <li>• <strong class="text-zinc-200">Accessible & vivant :</strong> zéro posture scolaire, on parle comme entre potes passionnés.</li>
+                        <li>• <strong class="text-zinc-200">ADN Caméléon :</strong> le ton et la lumière s’adaptent à chaque pièce, l’exigence reste la même.</li>
+                    </ul>
+                </div>
+                <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+                    <h3 class="font-display font-bold text-lg text-white">Règle des Miniatures (1 Seconde)</h3>
+                    <ol class="space-y-3 text-sm text-zinc-300 list-decimal list-inside">
+                        <li><strong>Logo discret haut gauche :</strong> badge sombre avec l’icône caméléon + <em>CCG</em>.</li>
+                        <li><strong>Pastille couleur :</strong> code couleur propre à l’émission pour identifier la pièce instantanément.</li>
+                        <li><strong>Titre court (3 à 5 mots max) :</strong> typo épaisse blanche avec 1–2 mots clés dans la couleur du format.</li>
+                        <li><strong>Humain au premier plan :</strong> visages expressifs, sourires, débats vivants.</li>
+                        <li><strong>Tag bas de miniature :</strong> <em>FORMAT • NACO & BENVERSON • THÈME</em>.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+
+        <!-- ONGLET 3 : MOODBOARD & VISUELS -->
+        <section id="tab-moods" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Moodboard & Direction Artistique</h2>
+                <p class="text-sm text-zinc-400 mt-1">Les ambiances visuelles, lumières et palettes couleur de chacune des 7 pièces de la maison <strong class="text-zinc-200">CCG</strong>.</p>
+            </div>
+            <div id="moods-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- ONGLET 4 : ARBRE GÉNÉALOGIQUE CCG -->
+        <section id="tab-tree" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Arbre Généalogique CCG</h2>
+                <p class="text-sm text-zinc-400 mt-1">Clique sur n'importe quelle émission dans l'arbre pour ouvrir directement sa fiche et sa miniature.</p>
+            </div>
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 sm:p-10 overflow-x-auto">
+                <div class="min-w-[680px] flex flex-col items-center gap-8">
+                    <!-- Racine -->
+                    <div class="px-6 py-4 rounded-2xl bg-gradient-to-r from-orange-500/20 via-pink-500/20 to-cyan-500/20 border border-zinc-700 text-center shadow-lg">
+                        <div class="text-[10px] font-bold uppercase tracking-widest text-zinc-400">Maison Mère (Sàrl)</div>
+                        <div class="font-display font-extrabold text-xl text-white mt-0.5">CHAMELEON COLOR GROUP</div>
+                        <div class="text-xs text-zinc-400 mt-1">Studio 360° • Signature : CCG</div>
+                    </div>
+
+                    <!-- Branches principales -->
+                    <div class="w-full grid grid-cols-3 gap-6 relative pt-4 border-t border-zinc-700">
+                        <div class="text-center space-y-3">
+                            <div class="inline-block px-4 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-orange-400 uppercase tracking-wider">Pôle Média & Plateaux</div>
+                            <div id="tree-formats" class="flex flex-col gap-2"></div>
+                        </div>
+                        <div class="text-center space-y-3">
+                            <div class="inline-block px-4 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-pink-400 uppercase tracking-wider">Pôle Production & IRL</div>
+                            <div class="flex flex-col gap-2 text-xs text-zinc-300">
+                                <div class="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800">Documentaires & Courts-métrages</div>
+                                <div class="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800">Clips Vidéo & Séries</div>
+                                <div class="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800">Événements & Listening Parties</div>
+                            </div>
+                        </div>
+                        <div class="text-center space-y-3">
+                            <div class="inline-block px-4 py-2 rounded-xl bg-zinc-950 border border-zinc-700 text-xs font-bold text-cyan-400 uppercase tracking-wider">Branches Futures</div>
+                            <div class="flex flex-col gap-2 text-xs text-zinc-300">
+                                <div class="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800">Label Musical (suite du Lab)</div>
+                                <div class="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800">Équipe Esport (suite de La Room)</div>
+                                <div class="p-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800">Équipe / Projet Foot</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ONGLET 5 : ÉVÉNEMENTS & CASTING -->
+        <section id="tab-events" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Événements & Casting par Épisode</h2>
+                <p class="text-sm text-zinc-400 mt-1">Nombre de personnes conseillé pour chaque émission et gestion de tes événements IRL.</p>
+            </div>
+
+            <!-- Tableau Casting -->
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 overflow-hidden">
+                <div class="px-5 py-4 border-b border-zinc-800 font-display font-bold text-white">Équipe & Casting conseillés</div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-zinc-950/80 text-zinc-400 uppercase tracking-wider">
+                            <tr>
+                                <th class="px-5 py-3">Format</th>
+                                <th class="px-5 py-3">À l'écran</th>
+                                <th class="px-5 py-3">Équipe technique</th>
+                                <th class="px-5 py-3">Total / épisode</th>
+                                <th class="px-5 py-3">Rôles</th>
+                            </tr>
+                        </thead>
+                        <tbody id="casting-table-body" class="divide-y divide-zinc-800/80"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Ajouter un événement -->
+            <form id="add-event-form" class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+                <div class="font-display font-bold text-base text-white">+ Créer un événement CCG</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input id="ev-title" type="text" required placeholder="Nom (ex. Listening Party #2)" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-pink-500">
+                    <input id="ev-type" type="text" required placeholder="Type (ex. Musique / IRL)" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-pink-500">
+                    <input id="ev-capacity" type="text" required placeholder="Jauge (ex. 50 pers.)" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-pink-500">
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input id="ev-desc" type="text" required placeholder="Description rapide de l'événement..." class="flex-1 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-pink-500">
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-pink-500 hover:bg-pink-400 text-zinc-950 transition whitespace-nowrap">Ajouter l'événement</button>
+                </div>
+            </form>
+
+            <div id="events-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ONGLET 6 : BUDGET & MARKETING -->
+        <section id="tab-budget" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Budget, Revenus & Marketing</h2>
+                <p class="text-sm text-zinc-400 mt-1">Simule tes entrées d'argent mensuelles (en CHF) selon les 5 piliers de monétisation CCG.</p>
+            </div>
+
+            <div id="revenue-streams-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <!-- Simulateur interactif -->
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-zinc-800">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-white">Simulateur de Revenus Mensuels</h3>
+                        <p class="text-xs text-zinc-400">Ajuste les curseurs pour estimer le potentiel mensuel du groupe.</p>
+                    </div>
+                    <div class="text-left sm:text-right">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Total estimé / mois</div>
+                        <div id="sim-total-monthly" class="font-display font-extrabold text-3xl text-emerald-400">0 CHF</div>
+                    </div>
+                </div>
+                <div id="sim-sliders" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+            </div>
+
+            <!-- Dépenses & Cashflow mensuel (Approfondissement Budget) -->
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-zinc-800">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-white">Charges, Dépenses & Cashflow Net</h3>
+                        <p class="text-xs text-zinc-400">Suis tes dépenses mensuelles fixes/variables pour voir ce qu'il reste vraiment en trésorerie.</p>
+                    </div>
+                    <div class="flex gap-6 text-left sm:text-right">
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Dépenses / mois</div>
+                            <div id="sim-total-expenses" class="font-display font-extrabold text-xl text-rose-400">0 CHF</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Cashflow Net</div>
+                            <div id="sim-net-cashflow" class="font-display font-extrabold text-xl text-emerald-400">0 CHF</div>
+                        </div>
+                    </div>
+                </div>
+                <form id="add-expense-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input id="exp-label" type="text" required placeholder="Charge (ex. Loyer studio, logiciels...)" class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-rose-500">
+                    <input id="exp-amount" type="number" min="0" step="10" required placeholder="Montant CHF" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-rose-500">
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-400 text-zinc-950 transition">+ Ajouter charge</button>
+                </form>
+                <div id="expenses-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+        </section>
+
+        <!-- ONGLET : PRODUCTION & STUDIO -->
+        <section id="tab-production" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Production & Studio CCG</h2>
+                <p class="text-sm text-zinc-400 mt-1">Ton pôle fabrication : documentaires, clips vidéo, courts-métrages, séries, podcasts et inventaire matériel.</p>
+            </div>
+
+            <!-- Types de productions -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-orange-400">Cinéma & Terrain</div>
+                    <h4 class="font-display font-bold text-base text-white">Documentaires</h4>
+                    <p class="text-xs text-zinc-400">Portraits d'artistes, entrepreneurs, clubs locaux et coulisses immersives (15–40 min).</p>
+                </div>
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-pink-400">Musique</div>
+                    <h4 class="font-display font-bold text-base text-white">Clips Vidéo</h4>
+                    <p class="text-xs text-zinc-400">Réalisation, direction artistique et montage nerveux pour les artistes du Lab et externes.</p>
+                </div>
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-cyan-400">Fiction</div>
+                    <h4 class="font-display font-bold text-base text-white">Courts & Séries</h4>
+                    <p class="text-xs text-zinc-400">Formats scénarisés, mini-séries web et projets créatifs ancrés dans la culture urbaine.</p>
+                </div>
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">B2B / Marques</div>
+                    <h4 class="font-display font-bold text-base text-white">Capsules & Podcasts</h4>
+                    <p class="text-xs text-zinc-400">Prestations clés en main pour les marques et entreprises de Genève / Suisse romande.</p>
+                </div>
+            </div>
+
+            <!-- Matériel existant -->
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+                <h3 class="font-display font-bold text-lg text-white">Socle Matériel Studio (Inventaire Actuel)</h3>
+                <div id="gear-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- Ajouter un projet de prod -->
+            <form id="add-prod-form" class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+                <div class="font-display font-bold text-base text-white">+ Lancer un projet de production</div>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input id="prod-title" type="text" required placeholder="Nom du projet (ex. Doc Genève)" class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500">
+                    <select id="prod-type" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500">
+                        <option value="Documentaire">Documentaire</option>
+                        <option value="Clip Vidéo">Clip Vidéo</option>
+                        <option value="Court-métrage / Série">Court-métrage / Série</option>
+                        <option value="Prestation B2B">Prestation B2B</option>
+                    </select>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-zinc-950 transition">Ajouter</button>
+                </div>
+            </form>
+            <div id="prod-projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ONGLET : MARCHÉS & OUVERTURES -->
+        <section id="tab-markets" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Marchés à Exploiter & Ouvertures CCG</h2>
+                <p class="text-sm text-zinc-400 mt-1">Les leviers de croissance futurs qui découlent naturellement de ton audience et de tes 7 émissions.</p>
+            </div>
+            <div id="markets-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </section>
+
+        <!-- ONGLET : PLANNING D'ORGANISATION -->
+        <section id="tab-orga" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Planning d'Organisation Hebdomadaire</h2>
+                <p class="text-sm text-zinc-400 mt-1">Un rythme type réaliste et tenable pour faire tourner le studio, les lives, les réseaux et la prod sans s'épuiser.</p>
+            </div>
+            <div id="orga-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+        </section>
+
+        <!-- ONGLET 7 : RÉSEAUX & PLANNING -->
+        <section id="tab-networks" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Réseaux, Planning Vidéo & Newsletter</h2>
+                <p class="text-sm text-zinc-400 mt-1">Pilote ta présence sur chaque plateforme, ton pipeline de création vidéo et ta communauté e-mail.</p>
+            </div>
+
+            <!-- Grille Réseaux -->
+            <div id="networks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <!-- Planning de Création & Publication -->
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-5 sm:p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-white">Planning de Création & Publication</h3>
+                        <p class="text-xs text-zinc-400">Clique sur le statut d'une vidéo pour la faire avancer : <em>Idée → Tournage → Montage → Publié</em>.</p>
+                    </div>
+                    <span id="prod-count-badge" class="px-3 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-xs font-mono text-zinc-300">0 vidéo</span>
+                </div>
+
+                <form id="add-video-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input id="vid-title" type="text" required placeholder="Titre de la vidéo..." class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500">
+                    <select id="vid-format" class="px-3.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500"></select>
+                    <div class="flex gap-2">
+                        <input id="vid-date" type="date" required class="flex-1 px-2.5 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 text-zinc-950 transition">+</button>
+                    </div>
+                </form>
+
+                <div class="overflow-x-auto rounded-2xl border border-zinc-800">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-zinc-950/80 text-zinc-400 uppercase tracking-wider">
+                            <tr>
+                                <th class="px-4 py-3">Titre</th>
+                                <th class="px-4 py-3">Émission</th>
+                                <th class="px-4 py-3">Sortie prévue</th>
+                                <th class="px-4 py-3">Statut (cliquer)</th>
+                                <th class="px-4 py-3 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="production-table-body" class="divide-y divide-zinc-800/80"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Newsletter CCG Insider -->
+            <div class="rounded-3xl border border-zinc-800 bg-gradient-to-r from-orange-500/10 via-zinc-900 to-cyan-500/10 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-1.5 max-w-lg">
+                    <div class="flex items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-orange-500/20 text-orange-400 border border-orange-500/30">Newsletter CCG Insider</span>
+                        <span class="text-xs text-zinc-400"><strong id="newsletter-count" class="text-white font-mono">0</strong> inscrit(s)</span>
+                    </div>
+                    <h3 class="font-display font-bold text-xl text-white">Les coulisses, les sorties & les invitations IRL</h3>
+                    <p class="text-xs text-zinc-400">1 e-mail par semaine : récap des épisodes, playlist LE LAB et accès prioritaire aux événements CCG à Genève.</p>
+                </div>
+                <form id="newsletter-form" class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+                    <input id="nl-name" type="text" required placeholder="Prénom" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white focus:outline-none focus:border-orange-500">
+                    <input id="nl-email" type="email" required placeholder="ton@email.ch" class="px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-700 text-xs text-white focus:outline-none focus:border-orange-500">
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-orange-500 hover:bg-orange-400 text-zinc-950 transition whitespace-nowrap">S'inscrire</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- ONGLET 8 : VISION & SÀRL SUISSE -->
+        <section id="tab-roadmap" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Vision & Checklist Sàrl Suisse</h2>
+                <p class="text-sm text-zinc-400 mt-1">Feuille de route opérationnelle et juridique pour structurer <strong class="text-zinc-200">Chameleon Color Group Sàrl</strong>.</p>
+            </div>
+            <div class="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <h3 class="font-display font-bold text-lg text-white">Avancement vers la Sàrl</h3>
+                    <span id="checklist-progress-text" class="text-xs font-mono font-bold text-emerald-400">0% (0/7)</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-zinc-950 overflow-hidden border border-zinc-800">
+                    <div id="checklist-progress-bar" class="h-full bg-gradient-to-r from-orange-500 via-pink-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div id="checklist-items" class="space-y-2.5 pt-2"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-zinc-900 py-6 text-center text-xs text-zinc-500">
+        Chameleon Color Group (CCG) • Hub Interactif Local
+    </footer>
+
+    <script>
+        // --- STATE & STORAGE ---
+        const STORAGE_KEY = 'ccg_hub_state_v1';
+
+        const defaultFormats = [
+            {
+                id: 'casa', name: 'La Casa', category: 'Interview Intimiste',
+                badge: 'ÉPISODE #01 • RENCONTRE', thumbTitle: 'DE LA GALÈRE', thumbHighlight: 'AU SUCCÈS', thumbSub: 'SANS FILTRE',
+                tag: 'LA CASA • NACO & BENVERSON • PORTRAIT',
+                onCam: '2–3 pers.', crew: '1 pers. (cam/son)', totalPeople: '3–4 pers.',
+                roles: 'Host + Co-host + 1 Invité', rythme: 'Format long (45–60 min)',
+                colorHex: '#f5f5dc', glow: 'rgba(245, 245, 220, 0.5)',
+                description: 'L\'échange long et intimiste : parcours humain, vision, réussites et galères racontés comme à la maison.'
+            },
+            {
+                id: 'garage', name: 'Le Garage', category: 'Business & Parcours',
+                badge: 'ÉPISODE #01 • ENTREPRENEUR', thumbTitle: 'DU ZÉRO AU', thumbHighlight: 'BUSINESS', thumbSub: 'À 6 CHIFFRES !',
+                tag: 'LE GARAGE • GENÈVE • ENTREPRENEURIAT',
+                onCam: '2–4 pers.', crew: '1 pers. (cam/son)', totalPeople: '3–5 pers.',
+                roles: '2 Hosts + 1–2 Entrepreneurs', rythme: 'Format long (30–50 min)',
+                colorHex: '#f97316', glow: 'rgba(249, 115, 22, 0.5)',
+                description: 'Entrepreneuriat, hustle et parcours réels à Genève et en Suisse romande.'
+            },
+            {
+                id: 'foot', name: 'Dressing Room', category: 'Football & Débats',
+                badge: 'ÉPISODE #01 • DÉBAT FOOT', thumbTitle: 'LE DERBY A', thumbHighlight: 'TOUT CHANGÉ', thumbSub: 'QUI A MENTI ?',
+                tag: 'FOOT PODCAST • TABLE RONDE À 4',
+                onCam: '4 pers.', crew: '1 pers. (cam/son)', totalPeople: '5 pers.',
+                roles: '4 Chroniqueurs / Passionnés', rythme: 'Format long (45–60 min)',
+                colorHex: '#38bdf8', glow: 'rgba(56, 189, 248, 0.5)',
+                description: 'Le débat foot à 4, franc-parler, tactique et anecdotes de bande.'
+            },
+            {
+                id: 'room', name: 'La Room', category: 'Streaming & Gaming',
+                badge: 'BEST-OF TWITCH • LIVE', thumbTitle: 'ON S\'EST FAIT', thumbHighlight: 'DÉTRUIRE :', thumbSub: 'LE PIRE LIVE !',
+                tag: 'LA ROOM • TWITCH BEST-OF • CCG',
+                onCam: '1–2 pers.', crew: 'Autonome / Modos', totalPeople: '1–2 pers.',
+                roles: 'Streamer + Co-streamer', rythme: 'Live + Best-of (10–15 min)',
+                colorHex: '#a855f7', glow: 'rgba(168, 85, 247, 0.5)',
+                description: 'Lives Twitch, gaming, réactions à chaud et moments cultes recyclés en best-of YouTube et Shorts.'
+            },
+            {
+                id: 'zone', name: 'La Zone', category: 'Ciné, Animés & Pop Culture',
+                badge: 'ÉPISODE #01 • POP CULTURE', thumbTitle: 'CET ANIMÉ', thumbHighlight: 'A CHOQUÉ', thumbSub: 'TOUT LE MONDE',
+                tag: 'LA ZONE • MANGA & CINÉMA • CCG',
+                onCam: '3–4 pers.', crew: '1 pers. (cam/son)', totalPeople: '4–5 pers.',
+                roles: 'Animateur + 2–3 Passionnés', rythme: 'Format long (40–60 min)',
+                colorHex: '#fb7185', glow: 'rgba(251, 113, 133, 0.5)',
+                description: 'Cinéma, animés, mangas, théories et décryptages pop culture entre vrais passionnés.'
+            },
+            {
+                id: 'lab', name: 'Le Lab (Radio)', category: 'Musique & Playlists',
+                badge: 'ON AIR • HIT OU BANGER', thumbTitle: 'CE NOUVEAU', thumbHighlight: 'TALENT VA', thumbSub: 'TOUT CASSER !',
+                tag: 'LE LAB • RADIO & PLAYLIST • CCG',
+                onCam: '3–4 pers.', crew: '1 Régie / DJ', totalPeople: '4–5 pers.',
+                roles: '2 Hosts + 1 Artiste / Beatmaker + 1 DJ', rythme: 'Émission radio + Playlist hebdo',
+                colorHex: '#2dd4bf', glow: 'rgba(45, 212, 191, 0.5)',
+                description: 'Le radar des artistes émergents : écoutes en direct, débats Hit ou Banger et curation de la playlist officielle CCG.'
+            },
+            {
+                id: 'tribunal', name: 'Le Tribunal', category: 'Débats & Société',
+                badge: 'ÉPISODE #01 • FACE-À-FACE', thumbTitle: 'EST-CE QU\'ON', thumbHighlight: 'A PERDU LE', thumbSub: 'RESPECT ?',
+                tag: 'LE TRIBUNAL • DÉBAT SANS FILTRE • CCG',
+                onCam: '4 pers.', crew: '1 pers. (cam/son)', totalPeople: '4–5 pers.',
+                roles: '1 Modérateur + 2 Camps / Invités', rythme: 'Format long (40–60 min) + Clips',
+                colorHex: '#ef4444', glow: 'rgba(239, 68, 68, 0.5)',
+                description: 'L\'arène des débats chauds : sujets de société, dilemmes, actu et opinions tranchées en face-à-face.'
+            }
+        ];
+
+        const defaultEvents = [
+            { title: 'Listening Party #1 — Le Lab', type: 'Musique / IRL', capacity: '40–60 pers.', desc: 'Écoute en avant-première d\'artistes émergents de Genève avec DJ set.', color: '#2dd4bf' },
+            { title: 'Watch Party Derby', type: 'Sport / Communauté', capacity: '30–50 pers.', desc: 'Diffusion du match avec débrief en direct façon table ronde.', color: '#38bdf8' },
+            { title: 'Tournoi Gaming — La Room', type: 'Esport / Live', capacity: '16–32 joueurs', desc: 'Tournoi local diffusé en direct sur Twitch avec cast sur place.', color: '#a855f7' }
+        ];
+
+        const defaultChecklist = [
+            { id: 'c1', text: 'Trancher le nom définitif du format football (hors marque déposée)', done: false },
+            { id: 'c2', text: 'Tourner le pilote #01 de La Casa & du Garage', done: false },
+            { id: 'c3', text: 'Créer la chaîne YouTube unique & les playlists par format', done: false },
+            { id: 'c4', text: 'Vérifier la disponibilité de Chameleon Color Group Sàrl sur Zefix', done: false },
+            { id: 'c5', text: 'Vérifier les marques déposées sur Swissreg (médias/musique/merch)', done: false },
+            { id: 'c6', text: 'Réunir le capital social minimum de 20 000 CHF', done: false },
+            { id: 'c7', text: 'Constituer la Sàrl devant notaire & inscription au Registre du commerce', done: false }
+        ];
+
+        const defaultVideos = [
+            { id: 'v1', title: 'De la galère au succès : le lancement', formatId: 'casa', date: '2027-01-08', status: 'Tournage' },
+            { id: 'v2', title: 'Du nettoyage auto au business à 6 chiffres', formatId: 'garage', date: '2027-01-15', status: 'Idée' },
+            { id: 'v3', title: 'Best-of Twitch : le pire live !', formatId: 'room', date: '2027-01-12', status: 'Montage' }
+        ];
+
+        const defaultExpenses = [
+            { label: 'Logiciels (Montage, IA, Design)', amount: 120 },
+            { label: 'Hébergement & Outils Web', amount: 40 },
+            { label: 'Accessoires & Déco tournage', amount: 200 }
+        ];
+
+        const defaultProdProjects = [
+            { title: 'Doc Pilote — Coulisses CCG Genève', type: 'Documentaire', status: 'Pré-production' },
+            { title: 'Session Clip — Nouveau Talent Le Lab', type: 'Clip Vidéo', status: 'Idée' }
+        ];
+
+        const gearInventory = [
+            { name: 'PC Asus (Montage & Live)', role: 'Station principale', status: 'OK' },
+            { name: 'SSD Externe', role: 'Stockage & rushs vidéo', status: 'OK' },
+            { name: 'Caméras DJI', role: 'Cadrage principal & extérieur', status: 'OK' },
+            { name: 'Micros Fifine', role: 'Capture voix plateau / live', status: 'OK' },
+            { name: 'Interface Behringer', role: 'Mixage audio multipiste', status: 'OK' },
+            { name: 'Mousses acoustiques & Fond vert', role: 'Traitement son & incrustation', status: 'OK' }
+        ];
+
+        const marketsData = [
+            { title: 'Label & Édition Musicale', origin: 'Suite naturelle de LE LAB', horizon: 'Moyen / Long terme', color: '#2dd4bf', desc: 'Signature d\'artistes émergents découverts dans la radio, production de clips, distribution et gestion de playlists.' },
+            { title: 'Équipe Esport & Gaming', origin: 'Suite naturelle de LA ROOM', horizon: 'Moyen / Long terme', color: '#a855f7', desc: 'Roster compétitif, tournois locaux à Genève, partenariats hardware/boissons et création de contenu autour des joueurs.' },
+            { title: 'Projet / Club de Football', origin: 'Suite naturelle du Pôle Foot', horizon: 'Long terme', color: '#38bdf8', desc: 'Tournois de street foot / 5v5, équipe sponsorisée CCG, contenus immersifs façon série documentaire.' },
+            { title: 'Agence & Studio B2B', origin: 'Pôle Production CCG', horizon: 'Court terme', color: '#f97316', desc: 'Vente de packs podcasts, clips et capsules sociales aux PME, artistes et marques de Suisse romande.' },
+            { title: 'Merchandising & Streetwear', origin: 'Marque CCG', horizon: 'Court / Moyen terme', color: '#ec4899', desc: 'Drops limités (hoodies, casquettes, t-shirts) portant le sigle CCG pour créer un sentiment d\'appartenance.' },
+            { title: 'Média Local & Événements IRL', origin: 'Communauté Genève / Suisse romande', horizon: 'Court terme', color: '#10b981', desc: 'Soirées privées, listening parties, watch parties et rencontres entrepreneurs sponsorisées localement.' }
+        ];
+
+        const orgaWeek = [
+            { day: 'Lundi', focus: 'Préparation & Écriture', tasks: ['Veille sujets foot, actu & pop culture', 'Confirmation des invités', 'Conducteurs de la semaine'], color: '#f97316' },
+            { day: 'Mardi', focus: 'Tournage Studio', tasks: ['Install caméras / micros', 'Tournage 1–2 épisodes longs', 'Backup des rushs sur SSD'], color: '#38bdf8' },
+            { day: 'Mercredi', focus: 'Montage & Shorts', tasks: ['Dérushage du format long', 'Découpe de 2–3 Shorts/Reels', 'Création des miniatures'], color: '#ec4899' },
+            { day: 'Jeudi', focus: 'Live Twitch (La Room)', tasks: ['Session gaming / réaction en live', 'Prise des timecodes forts', 'Interaction chat & communauté'], color: '#a855f7' },
+            { day: 'Vendredi', focus: 'Le Lab & Publication', tasks: ['Sortie épisode YouTube / Playlist', 'Diffusion Shorts & Newsletter', 'Relances sponsors / B2B'], color: '#2dd4bf' },
+            { day: 'Samedi', focus: 'Terrain & Veille', tasks: ['Tournage extérieur / doc / clip', 'Réseautage événements Genève'], color: '#10b981' },
+            { day: 'Dimanche', focus: 'Repos & Stratégie', tasks: ['Analyse rapide des stats', 'Validation planning semaine suivante'], color: '#71717a' }
+        ];
+
+        const revenueStreams = [
+            { id: 'sponsors', title: 'Sponsoring & Partenariats', desc: 'Intégrations natives, logos sur table et segments sponsorisés avec des marques locales.', color: '#f97316', defaultVal: 1500, max: 10000, step: 100 },
+            { id: 'ads', title: 'YouTube / Twitch / Audio', desc: 'Monétisation AdSense, subs Twitch, dons et écoutes de podcasts/playlists.', color: '#38bdf8', defaultVal: 400, max: 5000, step: 50 },
+            { id: 'b2b', title: 'Production B2B (Clips/Docs)', desc: 'Réalisation de vidéos, clips, capsules et podcasts pour des clients externes.', color: '#ec4899', defaultVal: 2000, max: 15000, step: 250 },
+            { id: 'events', title: 'Événements & Billetterie', desc: 'Listening parties, watch parties et tournois organisés par CCG.', color: '#2dd4bf', defaultVal: 600, max: 8000, step: 100 },
+            { id: 'merch', title: 'Merchandising CCG', desc: 'Drops limités de sweats, casquettes et accessoires siglés CCG.', color: '#a855f7', defaultVal: 300, max: 5000, step: 50 }
+        ];
+
+        const VIDEO_STATUSES = ['Idée', 'Tournage', 'Montage', 'Publié'];
+
+        const networksData = [
+            { name: 'YouTube', handle: '@ChameleonColorGroup', role: 'Chaîne ombrelle principale : formats longs, best-of et YouTube Shorts.', color: '#ef4444', kpi: 'Temps de visionnage & Abonnés' },
+            { name: 'Twitch', handle: 'twitch.tv/ccg_room', role: 'Maison mère de La Room : lives gaming, réactions, débats en direct avec le chat.', color: '#a855f7', kpi: 'Viewers moyens & Subs' },
+            { name: 'TikTok', handle: '@ccg.clips', role: 'Moteur de découverte : extraits punchy de 30–55s (Tribunal, Foot, Garage).', color: '#22d3ee', kpi: 'Vues & Partages' },
+            { name: 'Instagram', handle: '@chameleoncolorgroup', role: 'Vitrine visuelle : Reels, coulisses de tournage, carrousels & sondages stories.', color: '#f43f5e', kpi: 'Interactions & DMs' },
+            { name: 'Spotify / Apple Music', handle: 'LE LAB by CCG', role: 'Playlists officielles mises à jour chaque semaine + versions audio des podcasts.', color: '#10b981', kpi: 'Écoutes & Sauvegardes' },
+            { name: 'X / LinkedIn', handle: 'Chameleon Color Group', role: 'X pour les réactions foot/débats à chaud ; LinkedIn pour Le Garage & sponsors.', color: '#f59e0b', kpi: 'Portée & Contacts B2B' }
+        ];
+
+        let state = loadState();
+        let activeFormatId = state.formats[0].id;
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed.videos) parsed.videos = defaultVideos;
+                    if (!parsed.newsletter) parsed.newsletter = [];
+                    if (!parsed.expenses) parsed.expenses = defaultExpenses;
+                    if (!parsed.prodProjects) parsed.prodProjects = defaultProdProjects;
+                    return parsed;
+                }
+            } catch (e) {}
+            const simValues = {};
+            revenueStreams.forEach(s => simValues[s.id] = s.defaultVal);
+            return {
+                formats: defaultFormats,
+                events: defaultEvents,
+                checklist: defaultChecklist,
+                videos: defaultVideos,
+                newsletter: [],
+                expenses: defaultExpenses,
+                prodProjects: defaultProdProjects,
+                simValues
+            };
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+        }
+
+        // --- EXPORT / IMPORT JSON (PC <-> iPad) ---
+        function exportDataJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `CCG-Hub-Backup-${dateStr}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Sauvegarde JSON exportée !');
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!imported || typeof imported !== 'object' || !imported.formats) {
+                        showToast('Fichier JSON invalide.');
+                        return;
+                    }
+                    state = imported;
+                    if (!state.videos) state.videos = defaultVideos;
+                    if (!state.newsletter) state.newsletter = [];
+                    if (!state.expenses) state.expenses = defaultExpenses;
+                    if (!state.prodProjects) state.prodProjects = defaultProdProjects;
+                    saveState();
+                    activeFormatId = state.formats[0].id;
+                    renderFormatsGrid();
+                    renderFormatDetail();
+                    renderMoodsGrid();
+                    renderTreeFormats();
+                    renderCastingTable();
+                    renderEventsGrid();
+                    renderBudgetSection();
+                    renderExpenses();
+                    renderProductionSection();
+                    populateVideoFormatSelect();
+                    renderProductionTable();
+                    renderNewsletterCount();
+                    renderChecklist();
+                    showToast('Données importées avec succès !');
+                } catch (err) {
+                    showToast('Erreur lors de la lecture du JSON.');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- LOGO DOWNLOAD ---
+        function downloadLogoSVG() {
+            const svg = document.getElementById('ccg-logo-svg').outerHTML;
+            const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'CCG-Logo.svg'; a.click();
+            URL.revokeObjectURL(url);
+            showToast('Logo SVG téléchargé !');
+        }
+
+        function downloadLogoPNG() {
+            const svg = document.getElementById('ccg-logo-svg').outerHTML;
+            const img = new Image();
+            const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 1024; canvas.height = 1024;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, 1024, 1024);
+                URL.revokeObjectURL(url);
+                const a = document.createElement('a');
+                a.href = canvas.toDataURL('image/png');
+                a.download = 'CCG-Logo-1024.png';
+                a.click();
+                showToast('Logo PNG (1024x1024) téléchargé !');
+            };
+            img.src = url;
+        }
+
+        // --- TABS ---
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                if (b.dataset.tab === tabId) {
+                    b.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-100 text-zinc-950';
+                } else {
+                    b.className = 'tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all bg-zinc-900 text-zinc-400 hover:text-white border border-zinc-800';
+                }
+            });
+        }
+
+        // --- FORMATS & MINIATURES ---
+        function renderFormatsGrid() {
+            const grid = document.getElementById('formats-grid');
+            grid.innerHTML = state.formats.map(f => {
+                const active = f.id === activeFormatId;
+                return `
+                <button onclick="selectFormat('${f.id}')" class="text-left p-4 rounded-2xl border transition-all ${active ? 'bg-zinc-900 border-zinc-500 shadow-lg' : 'bg-zinc-900/40 border-zinc-800 hover:border-zinc-700'}">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${f.colorHex}; box-shadow:0 0 8px ${f.colorHex}"></span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">${f.totalPeople}</span>
+                    </div>
+                    <div class="font-display font-bold text-base text-white">${f.name}</div>
+                    <div class="text-xs text-zinc-400 mt-0.5">${f.category}</div>
+                </button>`;
+            }).join('');
+        }
+
+        function selectFormat(id) {
+            activeFormatId = id;
+            renderFormatsGrid();
+            renderFormatDetail();
+        }
+
+        function updateThumbField(field, value) {
+            const f = state.formats.find(x => x.id === activeFormatId);
+            if (!f) return;
+            f[field] = value;
+            saveState();
+            renderFormatPreviewOnly();
+        }
+
+        function renderFormatPreviewOnly() {
+            const f = state.formats.find(x => x.id === activeFormatId);
+            const el = document.getElementById('thumb-live-preview');
+            if (!f || !el) return;
+            el.querySelector('.js-badge').textContent = f.badge;
+            el.querySelector('.js-t1').textContent = f.thumbTitle;
+            el.querySelector('.js-t2').textContent = f.thumbHighlight;
+            el.querySelector('.js-t3').textContent = f.thumbSub;
+            el.querySelector('.js-tag').textContent = f.tag;
+        }
+
+        function renderFormatDetail() {
+            const f = state.formats.find(x => x.id === activeFormatId);
+            const box = document.getElementById('format-detail');
+            box.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-12">
+                    <!-- Aperçu Miniature 16:9 -->
+                    <div id="thumb-live-preview" class="lg:col-span-7 aspect-video wood-slat-bg relative p-6 sm:p-8 flex flex-col justify-between overflow-hidden">
+                        <div class="absolute inset-0 opacity-35" style="background:radial-gradient(circle at 75% 40%, ${f.colorHex}, transparent 65%)"></div>
+                        <div class="relative z-10 flex items-center justify-between">
+                            <span class="px-2.5 py-1 rounded-lg bg-zinc-950/80 border border-zinc-700 text-[10px] font-bold tracking-wider text-white">CCG</span>
+                            <span class="js-badge px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider text-zinc-950" style="background:${f.colorHex}">${f.badge}</span>
+                        </div>
+                        <div class="relative z-10 max-w-md space-y-1 my-auto">
+                            <div class="js-t1 font-display font-extrabold text-2xl sm:text-4xl leading-none text-white drop-shadow">${f.thumbTitle}</div>
+                            <div class="js-t2 font-display font-extrabold text-2xl sm:text-4xl leading-none neon-text" style="color:${f.colorHex}; --glow-color:${f.glow}">${f.thumbHighlight}</div>
+                            <div class="js-t3 font-display font-extrabold text-2xl sm:text-4xl leading-none text-white drop-shadow">${f.thumbSub}</div>
+                        </div>
+                        <div class="relative z-10">
+                            <span class="js-tag inline-block px-3 py-1 rounded-lg bg-zinc-950/85 border border-zinc-700/80 text-[10px] font-semibold tracking-wider text-zinc-300">${f.tag}</span>
+                        </div>
+                    </div>
+
+                    <!-- Infos & Éditeur en direct -->
+                    <div class="lg:col-span-5 p-6 space-y-5 flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-display font-extrabold text-2xl text-white">${f.name}</h3>
+                                <span class="text-xs font-mono text-zinc-400">${f.rythme}</span>
+                            </div>
+                            <p class="text-sm text-zinc-400 leading-relaxed">${f.description}</p>
+                            <div class="text-xs text-zinc-300 pt-1"><strong>Casting conseillé :</strong> ${f.roles} (${f.totalPeople})</div>
+                        </div>
+
+                        <div class="space-y-2.5 pt-4 border-t border-zinc-800">
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Éditer la miniature en direct</div>
+                            <input type="text" value="${f.badge}" oninput="updateThumbField('badge', this.value)" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white" placeholder="Pastille">
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="text" value="${f.thumbTitle}" oninput="updateThumbField('thumbTitle', this.value)" class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white" placeholder="Ligne 1">
+                                <input type="text" value="${f.thumbHighlight}" oninput="updateThumbField('thumbHighlight', this.value)" class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white" placeholder="Ligne 2">
+                                <input type="text" value="${f.thumbSub}" oninput="updateThumbField('thumbSub', this.value)" class="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white" placeholder="Ligne 3">
+                            </div>
+                            <input type="text" value="${f.tag}" oninput="updateThumbField('tag', this.value)" class="w-full px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white" placeholder="Tag bas">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- MOODBOARD ---
+        function renderMoodsGrid() {
+            const extras = {
+                casa: { lighting: 'Lumière chaude 3200K, douce & enveloppante', vibe: 'Intime, table bois, confidences', keywords: ['Chaleureux', 'Humain', 'Posé'] },
+                garage: { lighting: 'Spot directionnel ambre + ombre marquée', vibe: 'Atelier brut, outils, béton & business', keywords: ['Hustle', 'Brut', 'Concret'] },
+                foot: { lighting: 'Contraste bleu électrique & lumière franche', vibe: 'Maillots, écharpes, table ronde', keywords: ['Collectif', 'Vif', 'Passion'] },
+                room: { lighting: 'Néons violet/cyan, RGB setup', vibe: 'Nocturne, double écran, chat Twitch', keywords: ['Live', 'Nocturne', 'Interactif'] },
+                zone: { lighting: 'Double éclairage pop (rose & bleu)', vibe: 'Étagères mangas, affiches ciné, figurines', keywords: ['Pop', 'Coloré', 'Geek'] },
+                lab: { lighting: 'Néon turquoise/or/rose + ON AIR', vibe: 'Platines DJ, vinyles, ambiance radio', keywords: ['Rythmé', 'Urbain', 'Frais'] },
+                tribunal: { lighting: 'Rouge/corail intense & dramatique', vibe: 'Face-à-face tendu, micro proche', keywords: ['Tension', 'Franc', 'Viral'] }
+            };
+            document.getElementById('moods-grid').innerHTML = state.formats.map(m => {
+                const ex = extras[m.id] || extras.casa;
+                return `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 overflow-hidden flex flex-col">
+                    <div class="h-24 w-full relative wood-slat-bg flex items-center justify-center overflow-hidden">
+                        <div class="absolute inset-0 opacity-40" style="background:radial-gradient(circle at center, ${m.colorHex}, transparent 70%)"></div>
+                        <span class="relative z-10 font-display font-extrabold text-xl tracking-tight text-white neon-text" style="--glow-color:${m.colorHex}">${m.name.toUpperCase()}</span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">${m.category}</span>
+                            <span class="flex items-center gap-1.5 text-[11px] font-mono text-zinc-300">
+                                <span class="w-3 h-3 rounded-full" style="background:${m.colorHex}"></span>${m.colorHex.toUpperCase()}
+                            </span>
+                        </div>
+                        <div class="space-y-1.5 text-xs text-zinc-300">
+                            <p><strong class="text-zinc-500">Lumière :</strong> ${ex.lighting}</p>
+                            <p><strong class="text-zinc-500">Ambiance :</strong> ${ex.vibe}</p>
+                        </div>
+                        <div class="mt-auto pt-3 flex flex-wrap gap-1.5">
+                            ${ex.keywords.map(k => `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-zinc-950 border border-zinc-800 text-zinc-300">${k}</span>`).join('')}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // --- ARBRE ---
+        function renderTreeFormats() {
+            document.getElementById('tree-formats').innerHTML = state.formats.map(f => `
+                <button onclick="selectFormat('${f.id}'); switchTab('ecosystem');" class="p-2.5 rounded-xl bg-zinc-950/80 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-600 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-2 transition">
+                    <span class="w-2 h-2 rounded-full" style="background:${f.colorHex}"></span>${f.name}
+                </button>
+            `).join('');
+        }
+
+        // --- CASTING & ÉVÉNEMENTS ---
+        function renderCastingTable() {
+            document.getElementById('casting-table-body').innerHTML = state.formats.map(f => `
+                <tr class="hover:bg-zinc-800/30">
+                    <td class="px-5 py-3 font-semibold text-white flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full" style="background:${f.colorHex}"></span>${f.name}
+                    </td>
+                    <td class="px-5 py-3 text-zinc-300">${f.onCam}</td>
+                    <td class="px-5 py-3 text-zinc-400">${f.crew}</td>
+                    <td class="px-5 py-3 font-mono font-bold text-zinc-200">${f.totalPeople}</td>
+                    <td class="px-5 py-3 text-zinc-400">${f.roles}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderEventsGrid() {
+            document.getElementById('events-grid').innerHTML = state.events.map((ev, i) => `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800" style="color:${ev.color || '#f97316'}">${ev.type}</span>
+                        <button onclick="deleteEvent(${i})" class="text-[11px] text-zinc-500 hover:text-red-400">Supprimer</button>
+                    </div>
+                    <div>
+                        <h4 class="font-display font-bold text-lg text-white">${ev.title}</h4>
+                        <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">${ev.desc}</p>
+                    </div>
+                    <div class="mt-auto pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs">
+                        <span class="text-zinc-500">Jauge suggérée</span>
+                        <span class="font-semibold text-zinc-200">${ev.capacity}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteEvent(index) {
+            state.events.splice(index, 1);
+            saveState();
+            renderEventsGrid();
+            showToast('Événement supprimé');
+        }
+
+        document.getElementById('add-event-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.events.unshift({
+                title: document.getElementById('ev-title').value.trim(),
+                type: document.getElementById('ev-type').value.trim(),
+                capacity: document.getElementById('ev-capacity').value.trim(),
+                desc: document.getElementById('ev-desc').value.trim(),
+                color: '#ec4899'
+            });
+            e.target.reset();
+            saveState();
+            renderEventsGrid();
+            showToast('Événement ajouté !');
+        });
+
+        // --- BUDGET ---
+        function renderBudgetSection() {
+            document.getElementById('revenue-streams-grid').innerHTML = revenueStreams.map(s => `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${s.color}"></span>
+                        <h4 class="font-display font-bold text-base text-white">${s.title}</h4>
+                    </div>
+                    <p class="text-xs text-zinc-400 leading-relaxed">${s.desc}</p>
+                </div>
+            `).join('');
+
+            document.getElementById('sim-sliders').innerHTML = revenueStreams.map(s => `
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-zinc-200">${s.title}</span>
+                        <span id="val-${s.id}" class="font-mono font-bold" style="color:${s.color}">${(state.simValues[s.id] || 0).toLocaleString('fr-CH')} CHF</span>
+                    </div>
+                    <input type="range" min="0" max="${s.max}" step="${s.step}" value="${state.simValues[s.id] || 0}"
+                        oninput="updateSimValue('${s.id}', this.value)"
+                        class="w-full h-1.5 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                </div>
+            `).join('');
+            updateSimTotal();
+        }
+
+        function updateSimValue(id, val) {
+            state.simValues[id] = Number(val);
+            saveState();
+            document.getElementById(`val-${id}`).textContent = `${state.simValues[id].toLocaleString('fr-CH')} CHF`;
+            updateSimTotal();
+        }
+
+        function updateSimTotal() {
+            const totalRev = Object.values(state.simValues).reduce((a, b) => a + b, 0);
+            const totalExp = (state.expenses || []).reduce((a, b) => a + Number(b.amount || 0), 0);
+            const net = totalRev - totalExp;
+            document.getElementById('sim-total-monthly').textContent = `${totalRev.toLocaleString('fr-CH')} CHF`;
+            const expEl = document.getElementById('sim-total-expenses');
+            const netEl = document.getElementById('sim-net-cashflow');
+            if (expEl) expEl.textContent = `${totalExp.toLocaleString('fr-CH')} CHF`;
+            if (netEl) {
+                netEl.textContent = `${net.toLocaleString('fr-CH')} CHF`;
+                netEl.className = `font-display font-extrabold text-xl ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            }
+        }
+
+        function renderExpenses() {
+            const list = document.getElementById('expenses-list');
+            if (!list) return;
+            list.innerHTML = (state.expenses || []).map((ex, i) => `
+                <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-950/70 border border-zinc-800 text-xs">
+                    <span class="text-zinc-200 truncate">${ex.label}</span>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-mono font-bold text-rose-400">-${Number(ex.amount).toLocaleString('fr-CH')} CHF</span>
+                        <button onclick="deleteExpense(${i})" class="text-zinc-500 hover:text-rose-400">✕</button>
+                    </div>
+                </div>
+            `).join('');
+            updateSimTotal();
+        }
+
+        function deleteExpense(i) {
+            state.expenses.splice(i, 1);
+            saveState();
+            renderExpenses();
+            showToast('Charge supprimée');
+        }
+
+        document.getElementById('add-expense-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.expenses.push({
+                label: document.getElementById('exp-label').value.trim(),
+                amount: Number(document.getElementById('exp-amount').value || 0)
+            });
+            e.target.reset();
+            saveState();
+            renderExpenses();
+            showToast('Charge ajoutée au budget !');
+        });
+
+        // --- PRODUCTION & STUDIO ---
+        function renderProductionSection() {
+            const gear = document.getElementById('gear-grid');
+            if (gear) {
+                gear.innerHTML = gearInventory.map(g => `
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 text-xs">
+                        <div>
+                            <div class="font-semibold text-white">${g.name}</div>
+                            <div class="text-zinc-500 text-[11px]">${g.role}</div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">${g.status}</span>
+                    </div>
+                `).join('');
+            }
+            renderProdProjects();
+        }
+
+        function renderProdProjects() {
+            const grid = document.getElementById('prod-projects-grid');
+            if (!grid) return;
+            grid.innerHTML = (state.prodProjects || []).map((p, i) => `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-zinc-950 border border-zinc-800 text-cyan-400">${p.type}</span>
+                        <button onclick="deleteProdProject(${i})" class="text-[11px] text-zinc-500 hover:text-red-400">Supprimer</button>
+                    </div>
+                    <h4 class="font-display font-bold text-base text-white">${p.title}</h4>
+                    <div class="mt-auto pt-2 text-[11px] text-zinc-400">Statut : <strong class="text-zinc-200">${p.status}</strong></div>
+                </div>
+            `).join('');
+        }
+
+        function deleteProdProject(i) {
+            state.prodProjects.splice(i, 1);
+            saveState();
+            renderProdProjects();
+            showToast('Projet supprimé');
+        }
+
+        document.getElementById('add-prod-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.prodProjects.unshift({
+                title: document.getElementById('prod-title').value.trim(),
+                type: document.getElementById('prod-type').value,
+                status: 'Idée'
+            });
+            e.target.reset();
+            saveState();
+            renderProdProjects();
+            showToast('Projet de production ajouté !');
+        });
+
+        // --- MARCHÉS & OUVERTURES ---
+        function renderMarketsGrid() {
+            const grid = document.getElementById('markets-grid');
+            if (!grid) return;
+            grid.innerHTML = marketsData.map(m => `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${m.color}; box-shadow:0 0 8px ${m.color}"></span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-500">${m.horizon}</span>
+                    </div>
+                    <h4 class="font-display font-bold text-lg text-white">${m.title}</h4>
+                    <div class="text-[11px] font-semibold" style="color:${m.color}">${m.origin}</div>
+                    <p class="text-xs text-zinc-400 leading-relaxed">${m.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // --- PLANNING D'ORGA ---
+        function renderOrgaGrid() {
+            const grid = document.getElementById('orga-grid');
+            if (!grid) return;
+            grid.innerHTML = orgaWeek.map(d => `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-display font-bold text-base text-white">${d.day}</span>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${d.color}"></span>
+                    </div>
+                    <div class="text-xs font-semibold" style="color:${d.color}">${d.focus}</div>
+                    <ul class="space-y-1.5 text-xs text-zinc-400">
+                        ${d.tasks.map(t => `<li>• ${t}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        // --- RÉSEAUX ---
+        function renderNetworksGrid() {
+            document.getElementById('networks-grid').innerHTML = networksData.map(n => `
+                <div class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-display font-bold text-lg text-white">${n.name}</h4>
+                        <span class="w-2.5 h-2.5 rounded-full" style="background:${n.color}; box-shadow:0 0 8px ${n.color}"></span>
+                    </div>
+                    <div class="text-xs font-mono text-zinc-400">${n.handle}</div>
+                    <p class="text-xs text-zinc-300 leading-relaxed">${n.role}</p>
+                    <div class="mt-auto pt-3 border-t border-zinc-800/80 flex items-center justify-between text-[11px]">
+                        <span class="text-zinc-500">KPI clé</span>
+                        <span class="font-semibold text-zinc-200">${n.kpi}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- CHECKLIST ---
+        function renderChecklist() {
+            const doneCount = state.checklist.filter(c => c.done).length;
+            const pct = Math.round((doneCount / state.checklist.length) * 100);
+            document.getElementById('checklist-progress-text').textContent = `${pct}% (${doneCount}/${state.checklist.length})`;
+            document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
+
+            document.getElementById('checklist-items').innerHTML = state.checklist.map(c => `
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800 hover:border-zinc-700 cursor-pointer transition">
+                    <input type="checkbox" ${c.done ? 'checked' : ''} onchange="toggleCheck('${c.id}')" class="w-4 h-4 rounded accent-emerald-500">
+                    <span class="text-sm ${c.done ? 'line-through text-zinc-500' : 'text-zinc-200'}">${c.text}</span>
+                </label>
+            `).join('');
+        }
+
+        function toggleCheck(id) {
+            const item = state.checklist.find(c => c.id === id);
+            if (item) {
+                item.done = !item.done;
+                saveState();
+                renderChecklist();
+            }
+        }
+
+        // --- PLANNING VIDÉO ---
+        function populateVideoFormatSelect() {
+            const sel = document.getElementById('vid-format');
+            if (!sel) return;
+            sel.innerHTML = state.formats.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+        }
+
+        function statusBadgeClass(status) {
+            if (status === 'Idée') return 'bg-zinc-800 text-zinc-300 border-zinc-700';
+            if (status === 'Tournage') return 'bg-amber-500/15 text-amber-400 border-amber-500/30';
+            if (status === 'Montage') return 'bg-sky-500/15 text-sky-400 border-sky-500/30';
+            return 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+        }
+
+        function renderProductionTable() {
+            const tbody = document.getElementById('production-table-body');
+            const badge = document.getElementById('prod-count-badge');
+            if (!tbody) return;
+            badge.textContent = `${state.videos.length} vidéo${state.videos.length > 1 ? 's' : ''}`;
+
+            tbody.innerHTML = state.videos.map((v, i) => {
+                const fmt = state.formats.find(f => f.id === v.formatId) || { name: 'CCG', colorHex: '#f97316' };
+                return `
+                <tr class="hover:bg-zinc-800/30">
+                    <td class="px-4 py-3 font-semibold text-white">${v.title}</td>
+                    <td class="px-4 py-3 text-zinc-300">
+                        <span class="inline-flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full" style="background:${fmt.colorHex}"></span>${fmt.name}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs text-zinc-400">${v.date}</td>
+                    <td class="px-4 py-3">
+                        <button onclick="cycleVideoStatus(${i})" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${statusBadgeClass(v.status)}">
+                            ${v.status} →
+                        </button>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="deleteVideo(${i})" class="text-[11px] text-zinc-500 hover:text-red-400">Supprimer</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function cycleVideoStatus(index) {
+            const v = state.videos[index];
+            if (!v) return;
+            const next = (VIDEO_STATUSES.indexOf(v.status) + 1) % VIDEO_STATUSES.length;
+            v.status = VIDEO_STATUSES[next];
+            saveState();
+            renderProductionTable();
+            showToast(`Statut mis à jour : ${v.status}`);
+        }
+
+        function deleteVideo(index) {
+            state.videos.splice(index, 1);
+            saveState();
+            renderProductionTable();
+            showToast('Vidéo supprimée du planning');
+        }
+
+        document.getElementById('add-video-form').addEventListener('submit', e => {
+            e.preventDefault();
+            state.videos.unshift({
+                id: 'v_' + Date.now(),
+                title: document.getElementById('vid-title').value.trim(),
+                formatId: document.getElementById('vid-format').value,
+                date: document.getElementById('vid-date').value,
+                status: 'Idée'
+            });
+            e.target.reset();
+            saveState();
+            renderProductionTable();
+            showToast('Vidéo ajoutée au planning !');
+        });
+
+        // --- NEWSLETTER ---
+        function renderNewsletterCount() {
+            const el = document.getElementById('newsletter-count');
+            if (el) el.textContent = state.newsletter.length;
+        }
+
+        document.getElementById('newsletter-form').addEventListener('submit', e => {
+            e.preventDefault();
+            const email = document.getElementById('nl-email').value.trim();
+            const name = document.getElementById('nl-name').value.trim();
+            if (!state.newsletter.some(n => n.email === email)) {
+                state.newsletter.push({ name, email, date: new Date().toISOString().slice(0, 10) });
+                saveState();
+                renderNewsletterCount();
+                showToast('Inscription enregistrée à la Newsletter CCG !');
+            } else {
+                showToast('Cet e-mail est déjà inscrit.');
+            }
+            e.target.reset();
+        });
+
+        // --- INIT ---
+        window.onload = () => {
+            setupTabs();
+            renderFormatsGrid();
+            renderFormatDetail();
+            renderMoodsGrid();
+            renderTreeFormats();
+            renderCastingTable();
+            renderEventsGrid();
+            renderBudgetSection();
+            renderExpenses();
+            renderProductionSection();
+            renderMarketsGrid();
+            renderOrgaGrid();
+            renderNetworksGrid();
+            populateVideoFormatSelect();
+            renderProductionTable();
+            renderNewsletterCount();
+            renderChecklist();
+        };
+    </script>
+</body>
+</html>
